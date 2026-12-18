@@ -1,0 +1,1441 @@
+% Build with latexmk -pdf sntable.tex (biblatex and Biber).
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[letterpaper,textwidth=6.25in,textheight=8.72in,headheight=15pt,
+            headsep=17pt,footskip=29pt,centering]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{newpxtext,newpxmath}
+\usepackage{microtype,booktabs,fancyhdr,needspace}
+% Keep repeated pdfLaTeX builds independent of the build date and directory.
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
+\ifdefined\pdftrailerid\pdftrailerid{}\fi
+\ifdefined\pdfsuppressptexinfo\pdfsuppressptexinfo=15\fi
+\usepackage{tikz}
+\usepackage{enumitem}
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{HTML}{1E4058}
+\definecolor{teal}{HTML}{00675E}
+\definecolor{rust}{HTML}{934622}
+% Tectonic bundles its own biblatex, which may not match the system Biber.
+\IfFileExists{tectonic-format-latex.tex}
+  {\PassOptionsToPackage{backend=bibtex}{biblatex}}
+  {\PassOptionsToPackage{backend=biber}{biblatex}}
+\usepackage[style=numeric,sorting=nyt,doi=false,maxbibnames=9,giveninits=true]{biblatex}
+\addbibresource{sntable.bib}
+% Cite editions and numbered results verbatim, without automatic page prefixes.
+\DeclareFieldFormat{postnote}{#1}
+\setlength{\bibitemsep}{3pt plus 1pt minus 1pt}
+% Link titles to the published versions. Keep separate links for preprints.
+\DeclareFieldFormat[article,book,inproceedings,incollection,misc,online,unpublished]{title}{%
+  \iffieldundef{doi}
+    {\iffieldundef{url}{\mkbibemph{#1}}{\href{\thefield{url}}{\mkbibemph{#1}}}}
+    {\href{https://doi.org/\thefield{doi}}{\mkbibemph{#1}}}}
+\DeclareFieldFormat{url}{\iffieldundef{doi}{}{\href{#1}{Author's version}}}
+\DeclareFieldFormat{eprint:arxiv}{\href{https://arxiv.org/abs/#1}{\mbox{arXiv:#1}}}
+\DeclareFieldFormat{journaltitle}{#1\isdot}
+\DeclareFieldFormat[article]{volume}{\mkbibbold{#1}}
+\DeclareFieldFormat[article]{eid}{Art.~#1}
+\renewbibmacro*{in:}{\ifentrytype{article}{}{\printtext{\bibstring{in}\intitlepunct}}}
+\usepackage[colorlinks,linkcolor=ink,citecolor=teal,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={Uniform signs in inverses of trailing submatrices of the symmetric group character table},
+ pdfauthor={Nicholas Coleman and Dmitrii V. Pasechnik},
+ pdfkeywords={symmetric group, character table, Kostka numbers, Schur positivity, Smith normal form}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\scshape Coleman and Pasechnik}
+\fancyhead[R]{\small\itshape Inverses of character submatrices}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{.3pt}
+\setlength{\parindent}{1.25em}
+\setlength{\emergencystretch}{1.4em}
+\setlength{\textfloatsep}{14pt plus 3pt minus 3pt}
+\setlength{\intextsep}{13pt plus 2pt minus 2pt}
+\setlength{\abovedisplayskip}{8pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{8pt plus 2pt minus 2pt}
+\clubpenalty=7000 \widowpenalty=7000 \displaywidowpenalty=7000
+\raggedbottom
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{prop}[theorem]{Proposition}
+\newtheorem{cor}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\la}{\lambda}
+\newcommand{\lii}[1]{\lambda^{(#1)}}
+\newcommand{\mii}[1]{\mu^{(#1)}}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cO}{\mathcal O}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cR}{\mathcal R}
+\newcommand{\tr}{^{\mathsf T}}
+\newcommand{\parnt}{\operatorname{par}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\one}{\mathbf 1}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\Ind}{Ind}
+\DeclareMathOperator{\sgn}{sgn}
+\setlist[enumerate]{label=\textup{(\roman*)},leftmargin=2em,itemsep=2pt,topsep=4pt}
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries Uniform signs in inverses of trailing submatrices\\[3pt]of the symmetric group character table\par}
+\vspace{7pt}
+{\large \href{mailto:ncole.gresearch@gmail.com}{Nicholas Coleman}\footnote{SelfAdjoint LLC}
+ \qquad \href{mailto:dima@pasechnik.info}{Dmitrii V. Pasechnik}\footnote{Northwestern University, Evanston IL, USA. Support by OpenAI in form of an Academic Researcher ChatGPT licence is gratefully acknowledged.}
+ \par
+ and \href{https://openai.com/index/gpt-6-astra/}{GPT-6 Astra model, OpenAI}}
+\end{center}
+
+\begin{abstract}
+We order the rows and columns of the character table of $S_n$ so that
+every nonempty trailing square submatrix is invertible. After one or more
+deletions, all nonzero entries of the inverse have sign $(-1)^{n-k+1}$,
+where $k$ counts the cycles in the last class deleted. The column paired
+with $\lambda$ is the cyclic predecessor of $\lambda'$ in colexicographic
+order at fixed length. An LU factorization and a tableau count
+for truncated power sums give an explicit formula for the inverse entries.
+\end{abstract}
+\vspace{-13pt}
+\section{Introduction and the results}\label{sec:intro}
+
+In the character table of the symmetric group $S_n$ on $\{1,\ldots,n\}$,
+delete the trivial character and the identity class. For $n\ge2$ the
+remaining matrix has an entrywise nonpositive inverse. Can we delete
+one row and one column at a time so that at each step the nonzero
+entries of the inverse share a sign?
+
+A partition $\lambda\vdash n$ is a weakly decreasing
+list of positive integers with sum $|\lambda|=n$ and length
+$\ell(\lambda)$. Its conjugate $\lambda'$ has parts
+$\lambda'_j=\#\{i:\lambda_i\ge j\}$. Exponents indicate repetitions
+\cite[I, \S1]{Macdonald}. Write $\chi^\lambda(\mu)$ for the value
+of the irreducible complex character of $S_n$ labelled by $\lambda$
+on permutations of cycle type $\mu$, including the fixed points as
+parts of size one \cite[\S2.1]{JK}.
+
+The following row and column orders give the required sign property at every step.
+
+\smallskip
+\noindent\textbf{Rows.}\quad
+Delete all ones from each $\lambda$. Sort the nonempty words
+lexicographically over $n\prec n-1\prec\cdots\prec2$, placing each
+word before its extensions. Put the empty word last. Restore the
+ones to obtain $\lii1,\ldots,\lii N$, where $N=p(n)$ counts the
+partitions of $n$.
+
+\smallskip
+\noindent\textbf{Columns.}\quad
+In the set of partitions of $n$ of length $k$, compare the reversed
+lists of parts in increasing lexicographic order. Let $C_{n,k}$ send
+each partition to its predecessor in this \emph{colexicographic order},
+sending the first to the last. Pair row $\lambda$ with
+\[
+    \Phi_n(\lambda)=C_{n,\lambda_1}(\lambda').
+\]
+Since $\ell(\lambda')=\lambda_1$, this is a bijection. Put
+$\mii i=\Phi_n(\lii i)$, $T_{ij}=\chi^{\lii i}(\mii j)$, and let
+$T_t$ be the matrix left after deleting the first $t$ rows and the
+first $t$ columns of $T$.
+
+\begin{theorem}[Uniform signs]\label{thm:sign}
+For $0\le t<N$ the matrix $T_t$ is nonsingular. If $1\le t<N$ and
+$k=\ell(\mii t)$, then
+\[
+                    (-1)^{n-k+1}T_t^{-1}\ge0
+                    \qquad\text{entrywise}.
+\]
+\end{theorem}
+
+The sign is determined by the \emph{last deleted} class. Rows with
+first part $k$ occur consecutively, paired with all classes having
+$k$ cycles. We call these pairs the $k$-block. The blocks occur for
+$k=n,n-1,\ldots,1$. Thus the sign changes on deleting the first pair
+of a new block and persists until that block is exhausted. The full
+inverse $T_0^{-1}$ has both signs for $n\ge2$.
+
+\begin{example}\label{ex:four}
+For $S_4$ the two orders give the following character table $T$ and inverses $T_t^{-1}$.
+\[
+\setlength{\arraycolsep}{4pt}
+\begin{array}{c|rrrrr}
+       &1^4&2\,1^2&2^2&3\,1&4\\ \hline
+ 4     &1& 1& 1& 1& 1\\
+ 3\,1  &3& 1&-1& 0&-1\\
+ 2\,1^2&3&-1&-1& 0& 1\\
+ 2^2   &2& 0& 2&-1& 0\\
+ 1^4   &1&-1& 1& 1&-1
+\end{array}
+\quad
+T_1^{-1}=-\tfrac12
+ \begin{pmatrix}
+  1&2&1&1\\
+  1&1&0&0\\
+  2&2&2&0\\
+  2&1&1&1
+ \end{pmatrix},
+\quad
+\begin{aligned}
+ T_2^{-1}&=\tfrac12
+  \begin{pmatrix}1&1&1\\2&0&2\\3&1&1\end{pmatrix},\\[3pt]
+ T_3^{-1}&=-\begin{pmatrix}1&0\\1&1\end{pmatrix},
+ \qquad T_4^{-1}=(-1).
+\end{aligned}
+\]
+The table headings omit parentheses and commas. The signs for $t=1,2,3,4$ are $-,+,-,-$.
+Both of the last two deletions remove a class with two cycles.
+For $S_7$ the corresponding sequence, grouped by the cycle count,
+is
+\[
+  -\ \big|\ +\ \big|\ {-}\,{-}\ \big|\
+  {+}\,{+}\,{+}\ \big|\ {-}\,{-}\,{-}\,{-}\ \big|\ {+}\,{+}\,{+}.
+\]
+\end{example}
+
+\paragraph{The first deletion.}
+Let $m_a(\mu)$ be the number of parts of $\mu$ equal to $a$, and set
+\begin{equation}\label{eq:abz}
+ a_\mu=\prod_{a\ge1}m_a(\mu)!,\qquad
+ b_\mu=\prod_{a\ge1}a^{m_a(\mu)},\qquad z_\mu=a_\mu b_\mu .
+\end{equation}
+The permutations commuting with one of type $\mu$ form its
+centralizer, of order $z_\mu$. They permute cycles of equal length
+and rotate each cycle independently \cite[I, \S7]{Macdonald}.
+Column orthogonality \cite[Lecture~2]{FH} gives
+\begin{equation}\label{eq:orth}
+     T\tr T=Z,\qquad T^{-1}=Z^{-1}T\tr,\qquad
+     Z=\diag(z_{\mii1},\ldots,z_{\mii N}).
+\end{equation}
+We use the fact that every permutation is conjugate to its inverse,
+so the characters are real. The inverse has class labels on its
+rows and character labels on its columns.
+
+The first pair is $((n),(1^n))$. If $n\ge2$, then for the surviving
+labels
+\begin{equation}\label{eq:first}
+ (T_1^{-1})_{\mu,\lambda}
+ =\frac{\chi^\lambda(\mu)-\chi^\lambda(1^n)}{z_\mu}\le0 .
+\end{equation}
+Indeed, multiply the proposed inverse by $T_1$. The summand of the
+trivial character vanishes, so we can sum over \emph{all} characters.
+The first term gives the identity by \eqref{eq:orth}, and the second
+vanishes by orthogonality with the deleted column. The inequality
+follows since the trace of a finite-order matrix is a sum of roots
+of unity, here real in total and at most the dimension.
+
+\paragraph{The problem after several deletions.}
+For the first deletion we subtracted the identity column from each
+surviving column. More generally we seek a correction by deleted
+columns that makes the entries in all deleted rows vanish. The
+corrected columns, restricted to the surviving rows, give the rows of
+the inverse after transposition and division by the corresponding
+centralizer orders. The question is why all the corrections produce
+the same sign.
+
+The characteristic map identifies functions $S_n\to\Q$ constant on
+conjugacy classes with symmetric functions of degree $n$ over $\Q$.
+It sends irreducible characters to Schur functions
+\cite[I, (7.2)--(7.8)]{Macdonald}. Removing a whole block amounts
+to discarding products with a prescribed number of elementary
+symmetric factors. A tableau count gives the sign in this case.
+Inside a block we also need differences of two such products.
+A rooted tree specifies the two products, and monotonicity of
+Kostka numbers gives the sign of the difference.
+
+\paragraph{Related determinants.}
+The determinant of the character table and the determinant obtained
+by restricting both indices to partitions with at most a given number
+of parts are recorded by Krattenthaler \cite[Thms.~64--65]{Kratt}.
+Bessenrodt and Olsson \cite[Thms.~3.1 and 3.3]{BO} compute determinants
+for initial and final segments of a common ordering of the row and
+column partitions. They also obtain a Smith form for one of these
+families. Our row and column sets can differ even at the first deletion.
+Our pairing controls the individual entries of the inverse, even at
+cuts strictly inside a block. We also reduce each $T_t$ by invertible
+integer row and column operations to a diagonal matrix with entries
+$a_\mu$ indexed by the surviving classes. We use the
+convention \eqref{eq:abz} throughout, which interchanges the letters
+$a$ and $b$ used in \cite{BO}.
+
+\paragraph{History of the proof.}
+In 2011 the 2nd author conjectured that for every $n$ there are row and
+column orders with the uniform sign property. In October 2026 the 1st author
+found the orders given above. At that stage the evidence for them was
+purely numerical. With the help of GPT-6, the 2nd author found the proof of
+Theorem~\ref{thm:sign} by adapting an LU-based method developed in
+2012 jointly with Akihiro Munemasa and Hajime Tanaka \cite{MPT}.
+
+\paragraph{Connection with association schemes.}
+In \cite{MPT} the analogous sign problem was studied for the
+eigenmatrices of classical $P$- and $Q$-polynomial association schemes.
+The underlying commutative algebras are the Bose--Mesner algebras of
+these schemes. For the Hamming and Johnson schemes, for instance, the
+natural orderings and explicit polynomial formulas for the eigenvalues
+make the LU factorization simpler. In both settings, multiplying the
+corresponding trailing blocks of the two LU factors gives the desired
+inverse up to transposition and diagonal scaling.
+
+Here the commutative algebra is the center of the group algebra
+$\mathbb C[S_n]$. In the regular representation the class sums give
+the adjacency matrices of the conjugacy class scheme of $S_n$.
+Let $\mathcal C_\mu$ be the conjugacy class of cycle type $\mu$.
+The first eigenmatrix $P$ of this scheme satisfies
+\begin{equation}\label{eq:scheme}
+ P_{\lambda\mu}
+    =\frac{|\mathcal C_\mu|}{\chi^\lambda(1^n)}\,\chi^\lambda(\mu).
+\end{equation}
+Thus $P$ differs from $T$ only by positive row and column scalings.
+The inverses of corresponding trailing submatrices therefore have
+the same entry signs, as we explain in Section~\ref{sec:scheme}.
+
+\paragraph{Outline of the paper.}
+In Section~\ref{sec:forest} we describe the pairing in terms of Young
+diagrams and construct a rooted tree on the class labels in each block.
+In Section~\ref{sec:trunc} we count tableaux to determine the signs of
+the Schur coefficients of truncated power sums. Section~\ref{sec:factor}
+uses the trees to construct an LU factorization $T=LU$ and shows how
+to recover the trees from $U$. In Section~\ref{sec:inverse} we combine
+this factorization with the tableau
+count to prove Theorem~\ref{thm:sign} and give an explicit formula for
+each entry of $T_t^{-1}$. Section~\ref{sec:consequences} gives formulas
+for the inverse factors and the leading and trailing determinants,
+establishes the integral diagonal form of $T_t$, and extends the sign
+theorem to the conjugacy class scheme of $S_n$. Section~\ref{sec:checks}
+describes our computational checks.
+
+\section{The pairing and its partition forest}\label{sec:forest}
+
+\subsection{A step in colexicographic order}
+
+Write $\cP(r,k)$ for the set of partitions of $r$ with at most $k$
+parts, where $r\ge0$, $k\ge1$ and $\cP(0,k)=\{\varnothing\}$.
+In comparisons we may pad these lists on the right with zeros.
+For $r=qk+s$, $0\le s<k$, write
+\[
+             B(r,k)=((q+1)^s,q^{k-s}),
+\]
+discarding zeros. This is the \emph{balanced} partition, whose
+padded parts differ by at most one. For example,
+$B(7,2)=(4,3)$ and $B(3,5)=(1^3)$.
+
+On padded lists the largest element of $\cP(r,k)$ in colex order
+is $B(r,k)$. Indeed, the largest possible last coordinate is
+$\lfloor r/k\rfloor$. Fixing it and repeating the argument on the
+remaining coordinates gives precisely $B(r,k)$. The smallest element
+is $(r)$ for $r>0$. Among partitions with \emph{exactly} $k$ parts
+the extremes are $(n-k+1,1^{k-1})$ and $B(n,k)$.
+
+For a partition $\lambda$, draw its Young diagram with $\lambda_i$
+left-justified boxes in row $i$, counting rows from the top. A
+\emph{hook} has the form $(k,1^{n-k})$ \cite[I, \S1]{Macdonald}.
+The following rule computes the paired column without generating
+any other partition.
+
+\begin{prop}[Diagram rule]\label{prop:diagram}
+Put $k=\lambda_1$ and $\alpha=\lambda'$. If $\lambda$ is a hook,
+then $\Phi_n(\lambda)=B(n,k)$. Otherwise put
+\[
+ a=\alpha_2,\qquad t=\#\{i:\alpha_i\ge a\},\qquad s=\alpha_1-a+t .
+\]
+Keep the first $a-1$ columns of $\alpha$. Replace the hook
+$(\alpha_1-a+1,1^{t-1})$ to their right by $B(s,t-1)$.
+The resulting diagram is $\Phi_n(\lambda)$.
+\end{prop}
+
+\begin{proof}
+The conjugate of a hook is the first element in its fixed-length
+colex list, so its cyclic predecessor is the last. Otherwise
+$a\ge2$ and $\alpha_2=\cdots=\alpha_t=a$. A predecessor must have
+a smaller part at the largest index where it differs from $\alpha$.
+That index cannot be $1$ since the sum is fixed. It cannot lie
+between $2$ and $t-1$ since the next part would still be $a$.
+At index $t$ a decrease by one is possible, since
+$\alpha_{t+1}<a$ with the convention $\alpha_{k+1}=0$.
+
+For the immediate predecessor, keep all entries after $t$, decrease
+$\alpha_t$ to $a-1$, and take the largest possible colex prefix of
+length $t-1$. Its sum must be
+\[
+ \alpha_1+(t-2)a+1=(t-1)(a-1)+s.
+\]
+The balanced prefix of this sum is obtained by adding $a-1$ to
+every part of $B(s,t-1)$. It satisfies the required lower bound
+$a-1$ on its smallest part. This proves both that the decrease is
+possible and that no intervening list was skipped.
+\end{proof}
+
+For instance, the colex list of partitions of $10$ into three parts is
+\[
+ (8,1,1),\ (7,2,1),\ (6,3,1),\ (5,4,1),\
+ (6,2,2),\ (5,3,2),\ (4,4,2),\ (4,3,3).
+\]
+For $\lambda=(3,3,1^4)$ we have $\alpha=(6,2,2)$, so the paired
+class is $(5,4,1)$. The diagrams show the fixed column in grey.
+\begin{center}
+\begin{tikzpicture}[x=.46cm,y=-.46cm]
+ \foreach \dx/\rows/\lab in {0/{6,2,2}/{(6,2,2)},12/{5,4,1}/{(5,4,1)}}{
+   \begin{scope}[shift={(\dx,0)}]
+   \foreach \w [count=\i from 0] in \rows{
+     \foreach \x in {1,...,\w}{
+      \ifnum\x=1 \def\fillcol{black!15}
+      \else\ifnum\dx=0 \def\fillcol{ink!13}\else\def\fillcol{teal!16}\fi\fi
+      \draw[ink,fill=\fillcol] (\x-1,\i) rectangle ++(1,1);
+     }}
+   \end{scope}}
+ \draw[-{Stealth[length=2.3mm]},thick,ink] (6.65,1.45) -- (11.35,1.45)
+       node[midway,above=2pt,font=\small] {balance $7$ boxes};
+ \node[below=2pt] at (3,3) {$\lambda'=(6,2,2)$};
+ \node[below=2pt] at (14.5,3) {$\Phi_{10}(\lambda)=(5,4,1)$};
+\end{tikzpicture}
+\end{center}
+
+\paragraph{Recovering the row.}
+Given a class $\mu$ of length $k$, take its cyclic successor and
+conjugate. Equivalently, if $\mu=B(n,k)$, return $(k,1^{n-k})$.
+Otherwise put
+\[
+ u=\max\{j:\mu_1-\mu_j\le1\},\qquad b=\mu_{u+1},\qquad
+ s=\sum_{i=1}^u(\mu_i-b).
+\]
+Here $u<k$. The part of the diagram to the right of the first $b$
+columns is balanced, has $u$ rows, and contains at least $u+1$
+boxes since $\mu_1-b\ge2$. Replace it by $(s-u,1^u)$ and conjugate.
+In symbols,
+\[
+ \Phi_n^{-1}(\mu)=
+ \bigl(b+s-u,(b+1)^u,\mu_{u+2},\ldots,\mu_k\bigr)' .
+\]
+Indeed, in Proposition~\ref{prop:diagram} the first $t-1$ rows of
+the output differ by at most one, but the first and the $t$-th
+differ by at least two since $s\ge t$. Thus the inverse finds
+$u=t-1$ and $b=a-1$.
+
+\paragraph{The two ordering operations.}
+Hindenburg's fixed-length partition generator, given as Algorithm~H
+in \cite[\S7.2.1.4, p.~38]{Knuth}, runs in increasing colex order
+\cite{Maple,Peelle}. The pairing reverses one step of this generator
+and includes the wraparound. To compare two columns in the table,
+apply $\Phi_n^{-1}$ to each and compare the resulting row words.
+In particular, the column order within a block need not be colex.
+The row comparison is the multiset version of subset-lex order
+\cite[\S\S1--2]{Arndt} on the descending alphabet of parts at least
+two, with total weight at most $n$ and the empty word moved to the end.
+One can generate it by visiting each nonempty word before its
+extensions, trying the next admissible part in decreasing order.
+For $n=6$ the words are
+\[
+ (6),\ (5),\ (4),\ (4,2),\ (3),\ (3,3),\ (3,2),\
+ (2),\ (2,2),\ (2,2,2),\ \varnothing .
+\]
+
+\subsection{A common recursion for the two orders}\label{sec:lists}
+
+A recursive description exhibits the structure inside each block.
+For $\delta$ with at most $k$ parts let $L_k(\delta)$ add a column
+of height $k$ on the left. Thus
+\[
+ L_k(\delta)=(\delta_1+1,\ldots,\delta_k+1),
+ \qquad (L_k(\delta))'=(k,\delta'),
+\]
+with zero padding understood. In the $k$-block put $r=n-k$.
+The row and column of a pair can be written uniquely as
+\begin{equation}\label{eq:pair}
+ \lambda=(k,\tau'),\qquad \lambda'=L_k(\tau),\qquad
+ \mu=L_k(\delta),\qquad \delta,\tau\in\cP(r,k).
+\end{equation}
+Since $L_k$ preserves colex on padded lists, $\delta$ is the cyclic
+predecessor of $\tau$ in $\cP(r,k)$.
+
+Denote the local list of pairs $(\delta,\tau)$ in table order by
+$\cO(r,k)$, writing the column parameter first. Let $\cR(r,k)$
+mean this list with its first pair removed. For $r>0$ and
+$1\le l\le r$ put $\kappa_l(r)=(r-l+1,1^{l-1})$.
+
+\begin{lemma}\label{lem:list}
+The list $\cO(0,k)$ consists of $(\varnothing,\varnothing)$.
+For $r>0$, start with $(B(r,k),(r))$. For
+$l=\min(r,k),\ldots,2$ in decreasing order append
+\begin{enumerate}
+\item the pair $(B(r,l-1),\kappa_l(r))$,
+\item the pairs $(L_l(a),L_l(b))$ for $(a,b)$ in $\cR(r-l,l)$,
+in their order there.
+\end{enumerate}
+Each coordinate lists every member of $\cP(r,k)$ once.
+\end{lemma}
+
+\begin{proof}
+For $r=0$ the assertion is immediate. For $r>0$ the first row
+completes $(k)$ by ones and hence has $\tau=(r)$. In each
+remaining row the next nonunit part of $\lambda$ is
+$l=\ell(\tau)$, taken in decreasing order. For each such $l$, write
+$\tau=L_l(b)$, so that $\lambda=(k,l,b')$. The first completion
+by ones gives $b=(r-l)$, interpreted as $\varnothing$ when $r=l$,
+and $\tau=\kappa_l(r)$. The other completions follow the same
+prefix rule on $b'$. This gives the second coordinate recursively.
+
+For the first coordinate, consider the auxiliary colex order on
+$\cP(r,k)$. Its length classes occur in \emph{increasing} order
+because of the padded zeros. The predecessor of $(r)$ is $B(r,k)$
+by wraparound. The first partition of length $l$ is $\kappa_l(r)$,
+so its predecessor is the last of length $l-1$, namely $B(r,l-1)$.
+Every other predecessor of a length-$l$ partition stays in that
+length class. Removing a full column preserves the comparison and
+gives exactly the predecessor operation on $\cP(r-l,l)$ without
+its wraparound pair. This proves the recursion. Completeness follows
+since the second coordinate exhausts the partitions without repetition
+and the predecessor is a permutation.
+\end{proof}
+
+\subsection{The trees on the class labels}\label{sec:tree}
+
+For partitions of equal size we say that $\nu$ \emph{dominates}
+$\rho$, written $\nu\unrhd\rho$, if
+$\sum_{i=1}^j\nu_i\ge\sum_{i=1}^j\rho_i$ for every $j\ge1$,
+using zero padding \cite[I, \S1]{Macdonald}. The balanced partition
+is the least element of $\cP(r,k)$ for dominance. In fact, if the
+largest and smallest padded parts differ by at least two, moving
+one box from a largest to a smallest part and sorting weakly decreases
+every initial sum. Repeating terminates since the sum of the squares
+of the parts decreases strictly.
+
+We define a rooted tree on $\cP(r,k)$, with root $B(r,k)$.
+If $r\le1$ or $k=1$, the tree has just one vertex. Otherwise let
+$d=\min(r,k)$. Start with the chain, with arrows from parent to child,
+\begin{equation}\label{eq:chain}
+ B(r,d)\longrightarrow B(r,d-1)\longrightarrow\cdots
+             \longrightarrow B(r,1).
+\end{equation}
+For each $2\le l\le d$, lift the tree on $\cP(r-l,l)$ by applying
+$L_l$ to its vertices. Identify its root with the chain vertex
+$B(r,l)$, using
+\[
+               L_l(B(r-l,l))=B(r,l).
+\]
+This attaches all partitions of length $l$ at exactly one vertex
+of the chain. Thus the sets of vertices in the attached trees,
+apart from the identified roots, are disjoint. Apply the final
+lift $L_k$ in \eqref{eq:pair} to obtain a tree on the classes of
+the $k$-block. The union over the blocks is our \emph{partition forest}.
+
+\begin{lemma}\label{lem:parents}
+Every parent precedes its children in table order, and every child
+dominates its parent.
+\end{lemma}
+\begin{proof}
+On the chain, $B(r,d)=B(r,k)$ occurs first. Each step of
+Lemma~\ref{lem:list} visits the next chain vertex and then lists
+the nonroot vertices of the tree attached to the preceding one.
+This proves the order assertion by induction on $r$.
+On a chain edge $B(r,l-1)$ dominates $B(r,l)$ by minimality of
+the latter in $\cP(r,l)$. A common lift preserves dominance since it
+adds $\min(j,l)$ to the first $j$ parts in total. This proves the
+second assertion by the same induction.
+\end{proof}
+
+In particular the parent can be found from a label alone. Before
+the final lift, a nonroot $\delta$ of length $l$ has parent
+$B(r,l+1)$ if $\delta=B(r,l)$. Otherwise remove its first column,
+find the parent in $\cP(r-l,l)$, and lift by $L_l$. The vertex
+obtained by removing the column cannot be a root, by the displayed
+identity for $B(r,l)$.
+
+\begin{example}\label{ex:tree}
+In Example~\ref{ex:four} the only edge joins positions $3$ and $4$.
+Here is the $3$-block of $S_{10}$. The numbers in the tree are
+local positions in the table. The root is $B(10,3)=(4,3,3)$.
+\begin{center}
+\begin{minipage}{.50\linewidth}
+\centering\small
+\begin{tabular}{@{}clll@{}}
+\toprule
+ & $\lambda$ & $\lambda'$ & $\mu$\\\midrule
+1 & $(3,1^7)$        & $(8,1,1)$ & $(4,3,3)$\\
+2 & $(3,3,1^4)$      & $(6,2,2)$ & $(5,4,1)$\\
+3 & $(3,3,3,1)$      & $(4,3,3)$ & $(4,4,2)$\\
+4 & $(3,3,2,1^2)$    & $(5,3,2)$ & $(6,2,2)$\\
+5 & $(3,3,2,2)$      & $(4,4,2)$ & $(5,3,2)$\\
+6 & $(3,2,1^5)$      & $(7,2,1)$ & $(8,1,1)$\\
+7 & $(3,2,2,1^3)$    & $(6,3,1)$ & $(7,2,1)$\\
+8 & $(3,2,2,2,1)$    & $(5,4,1)$ & $(6,3,1)$\\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}{.47\linewidth}
+\centering
+\begin{tikzpicture}[x=.99cm,y=1.33cm,
+ v/.style={circle,draw=ink,minimum size=6.5mm,inner sep=0pt,font=\small},
+ edge/.style={-{Stealth[length=1.7mm]},ink}]
+ \node[v,fill=ink!15] (v1) at (2.25,2) {1};
+ \node[v,fill=ink!15] (v2) at (1,1) {2};
+ \node[v] (v3) at (3.5,1) {3};
+ \foreach \i/\x in {6/0,7/1,8/2,4/3,5/4}
+   \node[v] (v\i) at (\x,0) {\i};
+ \foreach \i/\j in {1/2,1/3,2/6,2/7,2/8,3/4,3/5}
+   \draw[edge] (v\i) -- (v\j);
+\end{tikzpicture}
+\end{minipage}
+\end{center}
+After the two shaded vertices have been deleted, the nearest
+deleted ancestor of $6,7,8$ is $2$. For $3,4,5$ it is $1$.
+Thus descendants of a vertex need not occupy consecutive positions.
+\end{example}
+
+\section{Truncating power sums in the elementary basis}\label{sec:trunc}
+
+\subsection{Symmetric functions and characters}
+
+We work in the graded ring $\Lambda$ of symmetric functions over
+$\Q$, following Macdonald \cite[I, \S\S2--4]{Macdonald}. Its
+degree-$n$ component $\Lambda_n$ consists of formal sums of
+degree-$n$ monomials in $x_1,x_2,\ldots$ invariant under all finite
+permutations of the variables. For $a\ge1$ put
+\[
+ e_a=\sum_{i_1<\cdots<i_a}x_{i_1}\cdots x_{i_a},\qquad
+ h_a=\sum_{i_1\le\cdots\le i_a}x_{i_1}\cdots x_{i_a},\qquad
+ p_a=\sum_i x_i^a .
+\]
+These are the elementary, complete homogeneous and power sum
+symmetric functions. Set $e_0=h_0=1$ and $e_a=h_a=0$ for $a<0$.
+For a partition $\nu$, subscripts on $e,h,p$ denote products over
+its parts, for instance $e_\nu=\prod_i e_{\nu_i}$. The monomial
+symmetric function $m_\nu$ is the sum of the distinct monomials
+whose nonzero exponents, when sorted, give $\nu$. The Schur function
+$s_\lambda$ is given by the Jacobi--Trudi determinant
+\[
+ s_\lambda=\det(h_{\lambda_i-i+j})_{1\le i,j\le\ell(\lambda)}
+ \qquad\text{\cite[I, (3.4)]{Macdonald}}.
+\]
+Each of the five families indexed by partitions of $n$ is a basis
+of $\Lambda_n$. We use $[s_\lambda]f$
+for a coefficient in the Schur basis, with analogous notation for
+other bases. We call $f$ \emph{Schur-positive} if its Schur
+coefficients are nonnegative integers, allowing $f=0$.
+
+The Hall inner product is the symmetric bilinear form for which the
+Schur functions are orthonormal. Its other useful descriptions are
+\begin{equation}\label{eq:hall}
+ \ip{h_\nu}{m_\rho}=\delta_{\nu\rho},\qquad
+ \ip{p_\mu}{p_\nu}=z_\mu\delta_{\mu\nu}
+ \qquad\text{\cite[I, \S4]{Macdonald}},
+\end{equation}
+where $\delta$ is the Kronecker delta. The involution $\omega$ that
+interchanges $h_a$ and $e_a$ is an isometry and satisfies
+\begin{equation}\label{eq:omega}
+ \omega s_\lambda=s_{\lambda'},\qquad
+ \omega p_\mu=(-1)^{n-\ell(\mu)}p_\mu,\qquad
+ \ip{\omega m_\rho}{e_\nu}=\delta_{\rho\nu}.
+\end{equation}
+The first two identities are the conjugation and power sum rules
+\cite[I, \S2 and (3.8)]{Macdonald}. The last follows by applying
+$\omega$ to both arguments in the first pairing of \eqref{eq:hall}.
+
+In this notation the Frobenius character formula
+\cite[I, (7.7)--(7.8)]{Macdonald} reads
+\begin{equation}\label{eq:frob}
+ p_\mu=\sum_{\lambda\vdash n}\chi^\lambda(\mu)s_\lambda .
+\end{equation}
+Thus column $i$ of $T$ is the Schur coefficient vector of
+$p_{\mii i}$. For $f\in\Lambda_n$ we write
+$f(\mu)=\ip{f}{p_\mu}$ for the value of the corresponding class
+function. In particular $s_\lambda(\mu)=\chi^\lambda(\mu)$.
+This convention distinguishes class values from specializations in
+the variables $x_i$.
+
+\subsection{Length and refinement}
+
+We filter the elementary products by their number of factors. For
+$0\le d\le n$ define the projection $\Pi_d$ on $\Lambda_n$ by
+\[
+ \Pi_d\left(\sum_{\nu\vdash n}c_\nu e_\nu\right)
+       =\sum_{\substack{\nu\vdash n\\\ell(\nu)\le d}}c_\nu e_\nu .
+\]
+For example, $\Pi_2(e_4)=e_4$ and $\Pi_2(e_1^4)=0$.
+Specializing to two variables would instead kill $e_4$ and retain
+$e_1^4$. We need the following positivity property of the projection.
+
+\begin{theorem}[Elementary truncation]\label{thm:trunc}
+For every $\mu\vdash n$ and every integer $0\le d<n$,
+\[
+                       (-1)^{n-d}\Pi_d(p_\mu)
+\]
+is Schur-positive.
+\end{theorem}
+
+To see where the sign comes from, write
+\[
+ E(t)=\sum_{a\ge0}e_at^a=\prod_{i\ge1}(1+x_it),\qquad
+ \frac{tE'(t)}{E(t)}=\sum_{m\ge1}(-1)^{m-1}p_m t^m .
+\]
+These are formal power series identities \cite[I, (2.10$'$)]{Macdonald}.
+A \emph{composition} of $m$ is an ordered list of positive integers
+summing to $m$. Expanding $1/E(t)$ in powers of $1-E(t)$ and
+taking the coefficient of $t^m$ gives
+\begin{equation}\label{eq:newton}
+ p_m=\sum_{u=1}^m(-1)^{m-u}
+ \sum_{\substack{a_1+\cdots+a_u=m\\a_i\ge1}}
+           a_1 e_{a_1}\cdots e_{a_u}.
+\end{equation}
+Indeed, $tE'(t)$ supplies the first factor and its weight $a_1$.
+The other $u-1$ factors supply the sign $(-1)^{u-1}$ before
+division by $(-1)^{m-1}$. By symmetry of the ordered sum one may
+replace $a_1$ by the average $m/u$. Keeping $a_1$ will let us
+count choices of a mark.
+
+Say that $\nu$ \emph{refines} $\mu$ if its parts can be grouped
+into lists with sums $\mu_1,\ldots,\mu_{\ell(\mu)}$.
+Multiplying \eqref{eq:newton} over the parts of $\mu$ gives
+\begin{equation}\label{eq:coeff}
+ c_{\nu\mu}:=[e_\nu]p_\mu
+       =(-1)^{n-\ell(\nu)}\,w_{\nu\mu},\qquad
+              w_{\nu\mu}\in\Z_{\ge0}.
+\end{equation}
+All terms giving $e_\nu$ have the same total number of factors,
+so their signs agree. A nonzero coefficient requires refinement.
+In particular $\ell(\nu)\ge\ell(\mu)$, and equality forces
+$\nu=\mu$. The unsplit terms give
+\begin{equation}\label{eq:diagonal}
+                  c_{\mu\mu}=(-1)^{n-\ell(\mu)}b_\mu .
+\end{equation}
+Although the signs in \eqref{eq:coeff} alternate by length, the
+terms retained by $\Pi_d$ need not have the same sign.
+
+\subsection{A tableau count for the alternating sum}
+
+A \emph{standard Young tableau} of shape $\lambda\vdash n$ fills the
+boxes of $\lambda$ with $1,\ldots,n$ once each, increasingly from
+left to right and from top to bottom \cite[I, \S1]{Macdonald}.
+A \emph{descent} is a position $i<n$ for which $i+1$ lies in a
+lower row than $i$ \cite[\S7.19]{StanleyEC2}. A composition
+$(a_1,\ldots,a_u)$ divides the labels into consecutive intervals of these
+sizes. Its \emph{cuts} are the sums $a_1+\cdots+a_j$ for $1\le j<u$.
+
+\begin{lemma}\label{lem:cuts}
+The coefficient $[s_\lambda]e_{a_1}\cdots e_{a_u}$ counts standard
+tableaux of shape $\lambda$ in which every position that is not a
+cut is a descent.
+\end{lemma}
+\begin{proof}
+The vertical-strip Pieri rule \cite[I, (5.17)]{Macdonald} counts
+chains of diagrams from the empty diagram to $\lambda$ which add
+$a_j$ boxes at step $j$, no two in the same row. Fill the new boxes
+at that step with the next $a_j$ labels in order from top to bottom.
+The entries increase along each row since the new boxes are at the
+right ends of rows. They increase down columns since boxes above
+a new box were added earlier or occur earlier in the same step.
+Every pair of successive labels within a step gives a descent.
+Conversely, the initial segments of a standard tableau are diagrams,
+and consecutive descents force the labels of each interval into
+strictly increasing row numbers. The cuts therefore recover exactly
+the original chain and the filling is forced.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:trunc}]
+Fix a standard tableau $A$ of shape $\lambda$. Divide $1,\ldots,n$
+into consecutive blocks of lengths $\mu_1,\ldots,\mu_s$, where
+$s=\ell(\mu)$. Positions between blocks are compulsory cuts.
+Let $D$ consist of the descents of $A$ internal to the blocks, and
+put $X=|D|$.
+
+Choose the positions $U$ that are to remain \emph{uncut}.
+By Lemma~\ref{lem:cuts} the admissible choices are precisely
+$U\subseteq D$. There are $n-|U|$ elementary factors, with sign
+$(-1)^{|U|}$ in \eqref{eq:newton}. Set $M=n-d\ge1$. Truncation
+keeps exactly the choices with $|U|\ge M$. If $X<M$, this tableau
+contributes zero, so suppose $X\ge M$.
+
+In each block, mark one label in the first interval of the chosen
+composition. The number of choices is the first part of that
+composition, precisely the weight in \eqref{eq:newton}. To sum over
+$U$, fix the marks first. A mark on the $(h_i+1)$-st label of block
+$i$ requires that the first $h_i$ internal positions be uncut.
+Let $H$ be the union of these initial segments. We call such a
+union \emph{admissible} if $H\subseteq D$. Each admissible $H$
+determines the marks uniquely. The contribution of the fixed marks after multiplication
+by $(-1)^M$ is
+\begin{equation}\label{eq:marks}
+ \sum_{\substack{H\subseteq U\subseteq D\\ |U|\ge M}}
+        (-1)^{|U|-M}
+ =
+ \begin{cases}
+ \displaystyle\binom{X-|H|-1}{M-|H|-1},&H\ne D,\\[5pt]
+ (-1)^{X-M},&H=D .
+ \end{cases}
+\end{equation}
+As usual a binomial coefficient is zero when the lower index is
+negative or exceeds the upper one. For $H\ne D$, distinguish a
+position $v\in D\setminus H$ and toggle its membership in $U$.
+The two choices cancel unless $|U|=M$ and $v\in U$, when removing
+$v$ would violate the cutoff. The unpaired choices have positive
+sign and give the binomial coefficient. For $H=D$ only $U=D$
+is possible.
+
+There is at most one exceptional choice $H=D$. It occurs precisely
+when the internal descents in each block form an initial segment.
+Its contribution is at worst $-1$. Marking the first label of
+every block always gives $H=\varnothing$, with contribution
+$\binom{X-1}{M-1}\ge1$. These choices are distinct since $X\ge1$.
+Thus the total contribution of each tableau is a nonnegative integer.
+Summing over $A$ proves the theorem.
+\end{proof}
+
+\begin{example}\label{ex:marks}
+Take $\mu=(3,2)$ and the tableau
+$\begin{smallmatrix}1&4\\2&5\\3&\end{smallmatrix}$.
+All three internal positions $1,2,4$ are descents. For $d=3$
+we have $M=2$. The empty $H$ contributes $2$, the two possible
+singletons $\{1\}$ and $\{4\}$ contribute $1$ each, and
+$\{1,2\}$ and $\{1,4\}$ contribute zero. The singleton $\{2\}$ is
+inadmissible since a mark at $3$ also requires position $1$ to be
+uncut. The full set contributes $-1$, leaving $3$ for this tableau.
+\end{example}
+
+\subsection{The symmetric weights}\label{sec:weights}
+
+There is a second form of the count in which only the number of
+descents in each block matters. For $0\le x<m$ put
+\[
+ Q_{m,x}(z)=\sum_{j=0}^x\frac{m}{m-j}\binom{x}{j}z^j .
+\]
+For a tableau $A$, let $x_i$ count the internal descents in block
+$i$ and put $Q_A=\prod_i Q_{\mu_i,x_i}$. Using the weight $m/u$
+in place of $a_1$ in \eqref{eq:newton}, we obtain
+\begin{equation}\label{eq:average}
+ [s_\lambda](-1)^M\Pi_d(p_\mu)
+ =\sum_{A}\sum_{j\ge M}(-1)^{j-M}[z^j]Q_A(z),
+ \qquad M=n-d,
+\end{equation}
+where $A$ ranges over standard tableaux of shape $\lambda$.
+Indeed, leaving $j$ of $x$ internal descents uncut in a block
+of size $m$ gives $\binom{x}{j}$ choices and $m-j$ factors.
+The two weightings agree after summing over all tableaux. The
+contribution of a particular tableau in \eqref{eq:average} can
+be rational.
+
+\Needspace{5\baselineskip}
+\begin{prop}\label{prop:poly}
+We have $Q_{m,x}(0)=1$ and $Q_{m,x}(-1)=(-1)^x/\binom{m-1}{x}$.
+For every product $Q$ of the polynomials $Q_{m,x}$, the quotient
+$\bigl(Q(z)-Q(-1)\bigr)/(1+z)$ has nonnegative coefficients.
+\end{prop}
+\begin{proof}
+For a set $D$ of $x$ positions in a single block of length $m$,
+form $P_D(z)$ by assigning to each $U\subseteq D$ the monomial
+$z^{|U|}$ times the number of possible marks. We claim that
+$Q_{m,x}$ is the uniform average of $P_D$ over these $D$.
+To compute a coefficient choose $D$ uniformly, then a uniform
+$j$-subset $U$ of $D$. The resulting $U$ is uniform among all
+$j$-subsets of the $m-1$ positions. Thus it gives a uniform
+composition of $m$ into $m-j$ parts, whose expected first part
+is $m/(m-j)$ by symmetry. This proves the claim.
+
+At $z=-1$ the contributions for a fixed mark cancel in pairs by
+toggling any position of $D$ outside the required initial segment.
+A mark therefore contributes only if its segment is exactly $D$.
+This happens for just one of the $\binom{m-1}{x}$ sets $D$, and
+then the surviving sign is $(-1)^x$.
+The constant coefficient is immediate. For several blocks take
+the averages independently. The cancellation in \eqref{eq:marks}
+works for arbitrary sets of internal positions, so every alternating
+tail of the product starting at $M\ge1$ is nonnegative. For any
+polynomial $Q$, putting $B=(Q-Q(-1))/(1+z)$ gives
+\[
+ [z^{M-1}]B=\sum_{j\ge M}(-1)^{j-M}[z^j]Q
+\]
+by cancellation of consecutive coefficients of $B$. This proves
+the assertion.
+\end{proof}
+
+\begin{remark}
+Multiplicative closure also holds in greater generality. For $i=1,2$
+suppose $Q_i\in\mathbb R[z]$ satisfies $Q_i(0)=1$, $|a_i|\le1$ for
+$a_i=Q_i(-1)$, and $B_i=(Q_i-a_i)/(1+z)$ has nonnegative
+coefficients. Write $C_i=B_i-B_i(0)$. Since $B_i(0)=1-a_i$,
+\[
+ \frac{Q_1Q_2-a_1a_2}{1+z}
+    =1-a_1a_2+C_1+C_2+C_1C_2+zB_1B_2 .
+\]
+Every term on the right has nonnegative coefficients. Thus $Q_1Q_2$
+satisfies the same three conditions.
+\end{remark}
+
+\section{An LU factorization of the character table}\label{sec:factor}
+
+\subsection{Kostka numbers and the effect of a full column}
+
+A \emph{semistandard tableau} has positive integer entries, weakly
+increasing in rows and strictly increasing down columns. Its weight
+$\nu$ records $\nu_i$ occurrences of $i$. The Kostka number
+$K_{\alpha,\nu}$ is the number of such tableaux of shape $\alpha$
+and weight $\nu$. For partition weights this is $[m_\nu]s_\alpha$
+\cite[I, (6.4)]{Macdonald}. We use $K_{\varnothing,\varnothing}=1$.
+By \eqref{eq:hall} and \eqref{eq:omega},
+\begin{equation}\label{eq:kostka}
+ [s_\lambda]e_\nu=\ip{s_{\lambda'}}{h_\nu}=K_{\lambda',\nu}.
+\end{equation}
+In particular $K_{\alpha,\nu}=0$ if $\ell(\alpha)>\ell(\nu)$,
+since the first column would require more distinct entries than
+are available.
+
+Two elementary counts explain the choice of the recursion. For
+$\alpha,\beta\in\cP(r,l)$ we have
+\begin{equation}\label{eq:column}
+ K_{L_l(\alpha),L_l(\beta)}=K_{\alpha,\beta}.
+\end{equation}
+The new first column must contain $1,\ldots,l$ in that order,
+since there are $l$ available symbols. Removing it subtracts one
+occurrence of each symbol. Conversely, when we restore the column,
+row $j$ can begin with $j$ because strict increase down columns
+forces every entry of that row to be at least $j$.
+
+For $\delta\vdash r$ and $1\le l\le r$ the hook count is
+\begin{equation}\label{eq:hook}
+             K_{\kappa_l(r),\delta}=
+                \binom{\ell(\delta)-1}{l-1}.
+\end{equation}
+The top left entry is $1$. Choose the $l-1$ distinct symbols
+below it out of $2,\ldots,\ell(\delta)$ and place them in increasing
+order. The rest of the first row is then forced. In particular
+a hook of length $l$ has Kostka number one at every weight of
+length $l$ and zero at every shorter weight.
+
+Finally, Kostka numbers are monotone in the weight under dominance
+\cite[Prop.~1.2]{Fayers}. Thus
+\begin{equation}\label{eq:mono}
+ \nu\unrhd\rho\quad\Longrightarrow\quad
+ K_{\alpha,\nu}\le K_{\alpha,\rho}\quad\Longrightarrow\quad
+ [s_{\alpha'}](e_\rho-e_\nu)\ge0 .
+\end{equation}
+On our trees one can see the positivity directly. For integers
+$u\ge v+2$ and $v\ge0$, dual Jacobi--Trudi
+\cite[I, (3.5)]{Macdonald} gives
+\[
+          e_{u-1}e_{v+1}-e_u e_v
+                =s_{(2^{v+1},1^{u-v-2})}.
+\]
+Multiplication by the remaining elementary factors preserves Schur
+positivity by Pieri. Each move from a chain vertex to its parent
+is a sequence of these balancing operations on padded parts.
+They remain balancing operations after a common column is added.
+
+\subsection{Two bases from the forest}
+
+We now use global positions $i=1,\ldots,N$. Write $\parnt(i)$ for
+the parent index of a nonroot vertex $\mii i$. Let $\cA_i$ consist
+of $\mii i$ and all its descendants, and put $\eps_i=1$ at a root
+and $\eps_i=-1$ elsewhere. Define
+\begin{equation}\label{eq:bases}
+ g_i=
+ \begin{cases}
+ e_{\mii i},&i\text{ a root},\\
+ e_{\mii{\parnt(i)}}-e_{\mii i},&i\text{ a nonroot},
+ \end{cases}
+ \qquad
+ q_i=\eps_i\,\omega\left(\sum_{\nu\in\cA_i}m_\nu\right).
+\end{equation}
+At a root the parent's contribution is by convention zero.
+The functions $g_i$ are Schur-positive by Lemma~\ref{lem:parents}
+and \eqref{eq:mono}. They form a basis since the change of basis
+from the elementary products is triangular with diagonal $\eps_i$.
+
+\begin{lemma}\label{lem:dual}
+The bases in \eqref{eq:bases} are dual for the Hall inner product.
+For each $f\in\Lambda_n$,
+\[
+  f=\sum_i\ip{f}{q_i}g_i=\sum_i\ip{f}{g_i}q_i .
+\]
+\end{lemma}
+\begin{proof}
+By \eqref{eq:omega}, $\ip{q_i}{g_j}$ equals $\eps_i\eps_j$ times
+\[
+ \one_{\{\mii j\in\cA_i\}}-
+ \one_{\{\mii{\parnt(j)}\in\cA_i\}},
+\]
+where $\one$ denotes an indicator and the second term is zero at
+a root. A strict descendant of $i$ has its parent in $\cA_i$,
+and a vertex outside $\cA_i$ cannot have its parent inside.
+The difference is therefore zero except for $j=i$, when it is
+one and $\eps_i\eps_j=1$.
+\end{proof}
+
+Define the two matrices
+\begin{equation}\label{eq:LU}
+ L_{ij}=\ip{s_{\lii i}}{g_j},\qquad U_{ij}=\ip{q_i}{p_{\mii j}}.
+\end{equation}
+Thus $L$ records the Schur coefficients of $g_j$ in its $j$-th
+column, and $U$ records the $g$-coefficients of $p_{\mii j}$.
+Consequently
+\[
+         p_{\mii j}=\sum_a U_{aj}g_a,\qquad T=LU .
+\]
+
+\subsection{Why the row order works}
+
+The key point is that a parent and its child have identical Kostka
+numbers on all rows preceding the child's paired row. On the paired
+row the difference is exactly one.
+
+\begin{lemma}[Kostka differences]\label{lem:diff}
+Write $(\delta_i,\tau_i)$ for the pairs of $\cO(r,k)$ in local
+order and $P_j$ for the parent of $\delta_j$ in the local tree
+when $j>1$. Form the matrix $V$ with entries
+\[
+ V_{i1}=K_{\tau_i,B(r,k)},\qquad
+ V_{ij}=K_{\tau_i,P_j}-K_{\tau_i,\delta_j}\quad(j>1).
+\]
+Then $V$ is unit lower triangular, that is, its diagonal entries
+are one and all entries above the diagonal are zero.
+\end{lemma}
+\begin{proof}
+Induct on $r$. The one-vertex cases give $(1)$. Otherwise the first
+row has shape $(r)$, whose Kostka numbers are all one. It follows
+that $V_{11}=1$ and $V_{1j}=0$ for $j>1$. Fix a step $l$ of
+Lemma~\ref{lem:list}.
+
+\emph{The first column of this step.}
+The parent is $B(r,l)$ and the child is $B(r,l-1)$, of lengths
+$l$ and $l-1$ respectively. All earlier rows except the initial row
+have length greater than $l$, so both Kostka numbers vanish there.
+The paired row has shape $\kappa_l(r)$. By \eqref{eq:hook} its
+two Kostka numbers are $1$ and $0$ in that order.
+
+\emph{The lifted columns of this step.}
+Each such column corresponds to an edge of the tree on
+$\cP(r-l,l)$. Both endpoints after lifting have length $l$.
+Rows of length greater than $l$ again give zero, and the row
+$\kappa_l(r)$ gives $1-1=0$. It remains to consider the lifted rows
+in this step. If the row is $L_l(b)$ and the two endpoints of the
+edge before lifting are $P,a$, then \eqref{eq:column} gives
+\[
+ K_{L_l(b),L_l(P)}-K_{L_l(b),L_l(a)}=K_{b,P}-K_{b,a}.
+\]
+The lifted rows and columns occur in the order of the smaller
+matrix with its first row and column removed. The formula still
+uses $P$ when $P$ is the smaller root. Hence the induction hypothesis
+gives every remaining diagonal entry and every required zero.
+\end{proof}
+
+This also describes elimination on the full local Kostka matrix.
+Set $A_{ij}=K_{\tau_i,\delta_j}$ and let $H_{ji}$ indicate that
+$\delta_j$ is in the subtree rooted at $\delta_i$, including its
+root. Put $E=\diag(1,-1,\ldots,-1)$. Then
+\begin{equation}\label{eq:KLU}
+                           A=VEH\tr .
+\end{equation}
+Indeed, column $j$ of the right side sums the signed columns of
+$V$ along the path from the root to $\delta_j$. The differences
+telescope to $K_{\tau_i,\delta_j}$ in row $i$. Since parents precede
+children, $H$ is unit lower triangular. Thus the upper triangular
+factor in \eqref{eq:KLU} has pivots $1,-1,\ldots,-1$.
+
+\begin{prop}[LU factorization]\label{prop:LU}
+In $T=LU$ the matrix $L$ is integral, entrywise nonnegative and
+unit lower triangular. The matrix $U$ is integral and upper
+triangular, and every nonzero entry in row $i$ has the sign of
+\begin{equation}\label{eq:pivot}
+           U_{ii}=\eps_i(-1)^{n-\ell(\mii i)}b_{\mii i}.
+\end{equation}
+\end{prop}
+\begin{proof}
+If $\mii j$ has length $k$, then every elementary product in
+$g_j$ has $k$ factors. By \eqref{eq:kostka} its coefficient at
+$s_\lambda$ vanishes when $\lambda_1>k$, since $\lambda'$ then
+has more than $k$ rows. This proves the zeros of $L$ above the
+diagonal blocks. Within a block, \eqref{eq:pair} and
+\eqref{eq:column} give
+\[
+ [s_{(k,\tau')}]e_{L_k(\delta)}
+   =K_{L_k(\tau),L_k(\delta)}=K_{\tau,\delta}.
+\]
+Hence the diagonal block is the matrix $V$ of Lemma~\ref{lem:diff}.
+Schur positivity of the $g_j$ proves the other assertions about $L$.
+
+For $U$, apply \eqref{eq:omega} and \eqref{eq:coeff} to obtain
+\begin{equation}\label{eq:u}
+       U_{ij}=\eps_i\sum_{\nu\in\cA_i}c_{\nu,\mii j}.
+\end{equation}
+All $\nu$ in this sum have the same length as $\mii i$, so the
+nonzero terms have a common sign. If $\ell(\mii i)<\ell(\mii j)$
+there is no refinement. At equal lengths the only possible term is
+$\nu=\mii j$, which can enter the sum only when $i\le j$ by
+Lemma~\ref{lem:parents}. The diagonal is now \eqref{eq:diagonal}.
+\end{proof}
+
+\begin{cor}[Recovering the partition forest]\label{cor:forest}
+The ordered character table determines the partition forest uniquely.
+For positions $i,j$ in the same $k$-block,
+\begin{equation}\label{eq:ancestor}
+ \frac{|U_{ij}|}{|U_{jj}|}=
+ \begin{cases}
+  1,&\text{if $i$ lies on the path from the root to $j$,}\\
+  0,&\text{otherwise.}
+ \end{cases}
+\end{equation}
+In particular, for each nonroot $j$,
+\[
+ \parnt(j)=\max\{i<j:\ell(\mii i)=\ell(\mii j),\ U_{ij}\ne0\}.
+\]
+The set on the right is empty precisely when $j$ is a root.
+\end{cor}
+\begin{proof}
+In \eqref{eq:u} the only possible contribution at equal lengths is
+$c_{\mii j,\mii j}=(-1)^{n-k}b_{\mii j}$. It occurs precisely when
+$\mii j\in\cA_i$, which proves \eqref{eq:ancestor} by \eqref{eq:pivot}.
+By Lemma~\ref{lem:parents} the indices increase along the path from
+the root to $j$, so the parent of $j$ has the largest index among
+the proper ancestors of $j$. Finally, if $T=LU=\widetilde L\widetilde U$
+are two LU factorizations with unit lower triangular factors, then
+$L^{-1}\widetilde L=U\widetilde U^{-1}$
+is both unit lower triangular and upper triangular, hence the identity.
+Thus $U$, and with it every parent, is determined by $T$.
+\end{proof}
+
+For example, in the local numbering of Example~\ref{ex:tree}, column~$7$
+of the diagonal block has nonzero entries in rows $1,2,7$. Thus $7$
+has parent $2$ and grandparent $1$.
+
+The matrix in \eqref{eq:ancestor} is the zeta matrix $H\tr$ of the
+ancestor order in \eqref{eq:KLU}. If $B_{ij}$ is $1$ when $i$ is the
+parent of $j$ and $0$ otherwise, then $H\tr=I+B+B^2+\cdots$, since
+there is at most one directed path between any two vertices. Thus
+$(H\tr)^{-1}=I-B$ is the M\"obius matrix of this order
+\cite[Lemma~8.3]{GodsilMobius}. In particular, $V=A(I-B)E$ in
+\eqref{eq:KLU}. Lemma~\ref{lem:diff} shows why these signed M\"obius
+differences of Kostka columns give a unit lower triangular matrix.
+
+\section{The inverse after a deletion}\label{sec:inverse}
+
+\subsection{Recovering the rows of the inverse}
+
+Fix $0\le t<N$ and let $J=\{t+1,\ldots,N\}$ index the retained
+pairs. For a class $\mu\vdash n$ put
+\begin{equation}\label{eq:R}
+ R_{t,\mu}=p_\mu-\sum_{a=1}^t q_a(\mu)g_a
+          =\sum_{a\in J} q_a(\mu)g_a .
+\end{equation}
+The second equality is Lemma~\ref{lem:dual}. This remainder has
+the two properties needed for the correction of a column.
+First, $R_{t,\mu}$ has zero coefficient at each deleted Schur
+function because $L$ is lower triangular. Second, $p_\mu-R_{t,\mu}$
+belongs to the span of the deleted power sums because
+\[
+ \operatorname{span}\{g_1,\ldots,g_t\}
+     =\operatorname{span}\{p_{\mii1},\ldots,p_{\mii t}\}.
+\]
+Indeed, $U$ is upper triangular with nonzero diagonal. Both spans
+are zero at $t=0$.
+
+\begin{prop}[Inverse entries]\label{prop:inverse}
+Every $T_t$ is nonsingular, and for $i,j\in J$ we have
+\begin{equation}\label{eq:inverse}
+       (T_t^{-1})_{\mii i,\lii j}
+           =\frac{[s_{\lii j}]R_{t,\mii i}}{z_{\mii i}} .
+\end{equation}
+\end{prop}
+\begin{proof}
+For $i,h\in J$, multiplication of the proposed numerator row by
+column $h$ of $T_t$ gives
+\begin{align*}
+ \sum_{j\in J}\bigl([s_{\lii j}]R_{t,\mii i}\bigr)
+                \chi^{\lii j}(\mii h)
+   &=\ip{R_{t,\mii i}}{p_{\mii h}}\\
+   &=\ip{p_{\mii i}}{p_{\mii h}}
+     =z_{\mii i}\delta_{ih}.
+\end{align*}
+The first equality uses \eqref{eq:frob} and the vanishing of the
+deleted Schur coefficients. The second uses orthogonality of the
+deleted power sums to $p_{\mii h}$. Division by $z_{\mii i}$
+therefore gives a left inverse of a square matrix.
+\end{proof}
+
+For $t=1$ the deleted class is $(1^n)$, which forms a singleton
+block. We have $g_1=e_1^n=p_1^n$ and
+$q_1=\omega m_{(1^n)}=\omega e_n=h_n=s_{(n)}$. Thus
+$q_1(\mu)=1$ and \eqref{eq:inverse} specializes to \eqref{eq:first}.
+
+\subsection{A cut inside a block}
+
+Suppose $1\le t<N$ and let $k=\ell(\mii t)$. All vertices of
+length greater than $k$ have been deleted, and none of smaller
+length has been deleted. The deleted vertices in each tree contain
+the path from any of their members to the root. For a surviving
+class $\nu$ of length $k$, denote by $\rho_t(\nu)$ the last deleted
+vertex on the path from the root to $\nu$. This is defined since
+the root of the $k$-block was deleted first in that block.
+
+\begin{lemma}\label{lem:remainder}
+For each $\mu\vdash n$,
+\begin{equation}\label{eq:rem}
+ R_{t,\mu}=\Pi_{k-1}(p_\mu)
+      +\sum_{\substack{\nu\text{ surviving}\\ \ell(\nu)=k}}
+              c_{\nu\mu}\bigl(e_\nu-e_{\rho_t(\nu)}\bigr).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Apply the linear operation in \eqref{eq:R} to a single product
+$e_\nu$. The coefficient $\ip{e_\nu}{q_a}$ is $\eps_a$ if
+$\nu\in\cA_a$ and zero otherwise. Thus the subtracted terms come
+from the deleted part of the path to $\nu$. Each contributes
+\[
+ \eps_a g_a=
+ \begin{cases}
+    e_{\mii a},&a\text{ a root},\\
+    e_{\mii a}-e_{\mii{\parnt(a)}},&\text{otherwise}.
+ \end{cases}
+\]
+The sum along this initial path is the elementary product at its
+last vertex, or zero if the path contains no deleted vertex.
+For deleted $\nu$ it removes $e_\nu$ altogether. For lengths below
+$k$ it leaves $e_\nu$ unchanged. The remaining case gives the
+difference in \eqref{eq:rem}. Now sum with weights $c_{\nu\mu}$.
+\end{proof}
+
+For example, at the cut in Example~\ref{ex:tree}, the terms indexed
+by $(6,2,2)$ and $(7,2,1)$ are corrected in different ways. The
+first product becomes $e_{(6,2,2)}-e_{(4,3,3)}$ and the second
+becomes $e_{(7,2,1)}-e_{(5,4,1)}$. When a whole block has been
+deleted, the sum in \eqref{eq:rem} is empty.
+
+\begin{proof}[Proof of Theorem~\ref{thm:sign}]
+Nonsingularity follows from Proposition~\ref{prop:inverse}.
+For $t\ge1$, substituting \eqref{eq:coeff} in \eqref{eq:rem} gives
+\begin{align*}
+ (-1)^{n-k+1} R_{t,\mu}
+    ={}&(-1)^{n-k+1}\Pi_{k-1}(p_\mu)\\
+      &+\sum_{\substack{\nu\text{ surviving}\\\ell(\nu)=k}}
+        w_{\nu\mu}\bigl(e_{\rho_t(\nu)}-e_\nu\bigr).
+\end{align*}
+The first term is Schur-positive by Theorem~\ref{thm:trunc} with
+$d=k-1$. Each surviving $\nu$ dominates its ancestor $\rho_t(\nu)$
+by Lemma~\ref{lem:parents}. Thus the differences on the second line
+are Schur-positive by \eqref{eq:mono}, and $w_{\nu\mu}\ge0$.
+The assertion follows from \eqref{eq:inverse} because all centralizer
+orders are positive.
+\end{proof}
+
+\begin{cor}[An entry formula]\label{cor:entry}
+Let $1\le t<N$, $k=\ell(\mii t)$ and $M=n-k+1$. For a standard
+tableau $A$ and a cycle type $\mu$, write $F_M(A,\mu)$ for the sum
+of \eqref{eq:marks} over the admissible sets $H$, with $D$ the internal
+descents of $A$ in the blocks of $\mu$. Set $F_M(A,\mu)=0$ if
+$X=|D|<M$. For each remaining class $\mu$ and character label $\lambda$,
+\begin{align*}
+ (-1)^M z_\mu(T_t^{-1})_{\mu,\lambda}
+   ={}&\sum_{A\text{ of shape }\lambda} F_M(A,\mu)\\
+     &+\sum_{\substack{\nu\text{ surviving}\\\ell(\nu)=k}}
+       w_{\nu\mu}\bigl(K_{\lambda',\rho_t(\nu)}-K_{\lambda',\nu}\bigr).
+\end{align*}
+Each summand is a nonnegative integer.
+\end{cor}
+\begin{proof}
+Take the Schur coefficient at $s_\lambda$ in the signed remainder
+above, using the count in the proof of Theorem~\ref{thm:trunc}
+and the identity \eqref{eq:kostka}.
+\end{proof}
+
+\section{Inverse factors and integral consequences}\label{sec:consequences}
+
+\subsection{The factors individually}
+
+The change of basis in Lemma~\ref{lem:dual} gives
+$s_{\lii i}=\sum_a L_{ia}q_a$. Solving for the $q_i$ and using
+\eqref{eq:omega}, we obtain
+\begin{equation}\label{eq:linv}
+ (L^{-1})_{ij}=\ip{q_i}{s_{\lii j}}
+          =\eps_i\sum_{\nu\in\cA_i}[h_\nu]s_{(\lii j)'} .
+\end{equation}
+Here $\ip{m_\nu}{f}=[h_\nu]f$ by duality. These are inverse
+Kostka coefficients since $h_\nu=\sum_\alpha K_{\alpha,\nu}s_\alpha$.
+They can be evaluated by expanding Jacobi--Trudi or by the signed
+rim hook tabloid formula of Eğecioğlu and Remmel \cite{ER}.
+
+For the other factor, let $S_\nu=S_{\nu_1}\times\cdots\times
+S_{\nu_{\ell(\nu)}}$ be the Young subgroup preserving an ordered
+decomposition of $\{1,\ldots,n\}$ into blocks of the indicated sizes
+\cite[\S\S1.3, 2.2]{JK}. The permutation character
+$\xi^\nu=\Ind_{S_\nu}^{S_n}\one$ counts the ordered decompositions
+fixed by a given permutation. Here $\Ind$ denotes induction and
+$\one$ denotes the trivial character of the subgroup. Under the
+characteristic map $\xi^\nu$ corresponds to $h_\nu$
+\cite[I, p.~114]{Macdonald}. For the relationship between the
+permutation characters, the Kostka matrix and the character table,
+see also Idei and Oda \cite{IO}.
+
+By \eqref{eq:omega} we have
+$e_\nu(\mu)=(-1)^{n-\ell(\mu)}\xi^\nu(\mu)$. Put
+\[
+ \eta_j=
+ \begin{cases}
+  \xi^{\mii j},&j\text{ a root},\\
+  \xi^{\mii{\parnt(j)}}-\xi^{\mii j},&j\text{ a nonroot}.
+ \end{cases}
+\]
+Since $U^{-1}=T^{-1}L=Z^{-1}T\tr L$, equations \eqref{eq:frob}
+and \eqref{eq:LU} yield
+\begin{equation}\label{eq:uinv}
+ (U^{-1})_{ij}=\frac{g_j(\mii i)}{z_{\mii i}}
+       =\frac{(-1)^{n-\ell(\mii i)}}{z_{\mii i}}\,\eta_j(\mii i).
+\end{equation}
+
+\subsection{Leading and trailing determinants}
+
+For an index set $I$, let $T_{II}$ denote the submatrix on the
+positions $I$ in both orders, retaining the original relative
+order. Use the same convention for $L,U,Z$.
+
+\begin{cor}\label{cor:det}
+Let $I=\{1,\ldots,t\}$ and $J=\{t+1,\ldots,N\}$. Put
+$\sigma_i=\eps_i(-1)^{n-\ell(\mii i)}$. Then
+\[
+        \det T_{II}=\prod_{i\in I}\sigma_i b_{\mii i},
+        \qquad
+        \det T_t=\prod_{i\in J}\sigma_i a_{\mii i}.
+\]
+These formulas include $t=0,N$ with empty determinant one.
+\end{cor}
+\begin{proof}
+Triangularity gives $T_{II}=L_{II}U_{II}$ and the first formula
+follows from \eqref{eq:pivot}. For the trailing matrix,
+\eqref{eq:R} and \eqref{eq:inverse} give
+\[
+     (T_t^{-1})\tr=L_{JJ}U_{JJ}Z_{JJ}^{-1}.
+\]
+This is also the trailing block identity of Munemasa, Pasechnik and
+Tanaka \cite[Lemma~1]{MPT} applied to $T$. Indeed,
+$(T^{-1})_{JJ}=Z_{JJ}^{-1}T_t\tr$ by \eqref{eq:orth}, while
+$T^{-1}=U^{-1}L^{-1}$ gives $(T^{-1})_{JJ}=U_{JJ}^{-1}L_{JJ}^{-1}$.
+Taking determinants and using $z_\mu=a_\mu b_\mu$ gives the
+second formula.
+\end{proof}
+
+The two evaluations of $|\det T|$ give
+$\prod_{\mu\vdash n}a_\mu=\prod_{\mu\vdash n}b_\mu$.
+At a cut that retains exactly the classes with at most $q$ parts,
+the remaining row labels have first part at most $q$. Conjugating
+these row labels multiplies each column $\mu$ by
+$(-1)^{n-\ell(\mu)}$ by \eqref{eq:omega} and \eqref{eq:frob}.
+Both index sets now consist of all partitions with at most $q$
+parts. Up to changes of order and these column signs, the second
+formula recovers \cite[Thm.~65, (5.114)]{Kratt}.
+
+\subsection{An integral diagonal form}
+
+Two integer matrices are \emph{integrally equivalent} if one can
+be obtained from the other by multiplication on the left and right
+by integer matrices of determinant $\pm1$. Such multipliers are
+called \emph{unimodular}. The Smith normal form is the diagonal
+representative with nonnegative entries, each dividing the next
+\cite[\S2]{Smith}. The following diagonal form need not yet be in
+divisibility order.
+
+\begin{prop}\label{prop:smith}
+For $0\le t<N$, the matrix $T_t$ is integrally equivalent to
+$\diag(a_{\mii j}:j\in J)$, where $J=\{t+1,\ldots,N\}$.
+In particular they have the same Smith normal form.
+\end{prop}
+\begin{proof}
+We adapt the permutation-character argument of
+Bessenrodt and Olsson \cite[Thm.~3.1]{BO}. Form the integer matrix
+$F$ with $F_{ij}=e_{\mii j}(\mii i)$. Up to a sign depending only
+on $i$, this counts ordered decompositions with block sizes $\mii j$
+fixed by a permutation of type $\mii i$. Every block must be a union
+of cycles. Thus a nonzero entry requires $\mii i$ to refine $\mii j$,
+and equality of the lengths then forces $i=j$. Hence $F$ is upper
+triangular.
+
+Permuting blocks of equal size acts freely on the fixed ordered
+decompositions because the blocks are nonempty and disjoint. This
+proves divisibility of column $j$ by $a_{\mii j}$. On the diagonal
+each block must be a single cycle, giving exactly $a_{\mii j}$
+choices. Therefore $F_{JJ}=W\diag(a_{\mii j}:j\in J)$ with $W$
+an upper triangular integer matrix of diagonal entries $\pm1$.
+
+Let $D$ be the matrix of the $g_j$ in the ordered elementary basis,
+so $D_{ij}=[e_{\mii i}]g_j$. It is upper triangular with diagonal
+$\eps_j$. Evaluating each $g_j$ on the classes, first in the Schur
+basis and then in the elementary basis, gives $T\tr L=FD$.
+Put $I=\{1,\ldots,t\}$. Since $L_{IJ}=0$ and $F_{JI}=0$, the trailing block gives
+\[
+                  T_t\tr L_{JJ}=F_{JJ}D_{JJ}.
+\]
+Both $L_{JJ}$ and $D_{JJ}$ are unimodular. Substituting the
+factorization of $F_{JJ}$ and transposing proves the claim.
+\end{proof}
+
+\subsection{The conjugacy class scheme}\label{sec:scheme}
+
+The conjugacy class association scheme of $S_n$ has vertex set
+$S_n$ and one relation for each $\mu$, consisting of the pairs
+$(x,y)$ with $x^{-1}y\in\mathcal C_\mu$. Its adjacency matrices
+represent multiplication by the class sums on $\mathbb C[S_n]$,
+since each class is closed under inversion. Its first eigenmatrix $P$
+lists the eigenvalues of the adjacency matrices of these relations
+on their common eigenspaces \cite[\S\S3.3, 11.11--11.12]{GM}.
+To see \eqref{eq:scheme}, observe that the sum of the elements of
+$\mathcal C_\mu$ is central and hence acts by a scalar on the
+irreducible module labelled by $\lambda$. Its trace is
+$|\mathcal C_\mu|\chi^\lambda(\mu)$. Dividing by the dimension
+$\chi^\lambda(1^n)$ gives the required scalar.
+
+\begin{cor}
+Order $P$ as in Theorem~\ref{thm:sign}, and let $P_t$ be its trailing
+submatrix after $t$ deletions. For $1\le t<N$,
+$(-1)^{n-\ell(\mii t)+1}P_t^{-1}$ is entrywise nonnegative.
+\end{cor}
+\begin{proof}
+Each $P_t$ is obtained from $T_t$ by positive diagonal scalings of
+rows and columns. Inverting reverses and reciprocates the two
+scalings, preserving all entry signs.
+\end{proof}
+
+\section{Computational checks}\label{sec:checks}
+
+The accompanying program \texttt{check\_signs.py} uses exact integer
+and rational arithmetic. We computed the character values by the
+Murnaghan--Nakayama rule \cite[\S2.4]{JK}. For a cycle of length
+$a$ the rule sums over removals of $a$ boxes that leave a Young
+diagram. The removed boxes must be connected along edges and
+contain no $2\times2$ square. A removal meeting $h$ rows contributes
+$(-1)^{h-1}$ times the character value for the remaining diagram
+and cycles, with value one for the empty diagram and no cycles.
+
+We checked column orthogonality. To test all deletions independently
+of the forest construction, we started with $W_0=n!Z^{-1}T\tr$. If
+$W_t=n!T_t^{-1}$, write
+\[
+ W_t=\begin{pmatrix}\beta&r\\ c&D\end{pmatrix},
+ \qquad W_{t+1}=D-\frac{cr}{\beta}.
+\]
+Here $r$ and $c$ are a row and a column. The update follows by
+eliminating $c$ in the product $W_tT_t=n!I$. At each step we
+checked that $\beta\ne0$ and that the divisions were exact.
+This calculation makes no use of the predicted sign.
+
+The table gives the largest $n$ checked in each test, starting at
+$n=1$. The tests of the inverse factors used Jacobi--Trudi for
+$L^{-1}$ and direct allocation of cycles to blocks for $U^{-1}$.
+The two tableau counts were compared with a separate calculation
+using Newton coefficients and Kostka numbers.
+\begin{center}
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Test & Largest $n$\\
+\midrule
+Recursive order, diagram rule and inverse, colex pairing, dominance & 25\\
+Orthogonality, all deletions, triangular factors and determinant ratios & 16\\
+Permutation characters in \eqref{eq:uinv} and column divisibilities & 12\\
+Remainders in \eqref{eq:rem} for all retained row and column pairs & 9\\
+Inverse Kostka calculation in \eqref{eq:linv} & 8\\
+Marked and averaged tableau formulas for all shapes, types and cutoffs & 8\\
+\bottomrule
+\end{tabular}
+\end{center}
+These finite checks are independent of the proofs.
+
+\clearpage
+\printbibliography
+\end{document}
